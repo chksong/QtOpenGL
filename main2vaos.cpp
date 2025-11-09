@@ -9,6 +9,7 @@
 #include <QOpenGLBuffer>
 #include <QScreen>
 #include <QtMath>
+#include <QDateTime>
 #include <QOpenGLVertexArrayObject>
 
 
@@ -33,8 +34,10 @@ private:
     };
     QOpenGLVertexArrayObject vaos[2];
 
-    QOpenGLShaderProgram *m_program = nullptr;
+  //  QOpenGLShaderProgram *m_program = deleter;
     int m_frame = 0;
+
+    int colorLocation  = 0  ;
 };
 //! [1]
 
@@ -145,12 +148,17 @@ void TriangleWindow::initialize()
     shaderProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
                                           "#version 330 core\n"
                                           "out vec4 FragColor;\n"
+                                          "uniform vec4 ourColor;\n"
                                           "void main()\n"
                                           "{\n"
-                                          "   FragColor = vec4(1.0f, 0.5f, 0.2f, 1.0f);\n"
+                                          "   FragColor = ourColor;\n"
                                           "}\n\0");
     shaderProgram.link();
     shaderProgram.bind();
+
+    colorLocation = shaderProgram.uniformLocation("ourColor");
+    Q_ASSERT(colorLocation != -1);
+
     shaderProgram.release();
 
 
@@ -184,8 +192,12 @@ void TriangleWindow::render()
 
     glClear(GL_COLOR_BUFFER_BIT);
 
+    float greenValue = static_cast<float>(sin(QDateTime::currentSecsSinceEpoch()) / 2.0 + 0.5);
+
     shaderProgram.bind();
     vaos[0].bind();
+
+    shaderProgram.setUniformValue(colorLocation,QVector4D(0.0f, greenValue, 0.0f, 1.0f));
     glDrawArrays(GL_TRIANGLES, 0, 3);
     vaos[0].release();
 
