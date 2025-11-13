@@ -24,7 +24,7 @@ public:
 
 private:
     GLint m_matrixUniform = 0;
-    QOpenGLShaderProgram shaderProgram;
+    QOpenGLShaderProgram shaderProgram0;
     QOpenGLShaderProgram shaderProgram1;
 
    // QOpenGLBuffer vboddddd (QOpenGLBuffer::VertexBuffer);
@@ -89,9 +89,10 @@ void TriangleWindow::initialize()
     // };
 
     GLfloat firstTriangle[] = {
-        -0.9f, -0.5f, 0.0f,  // left
-        -0.0f, -0.5f, 0.0f,  // right
-        -0.45f, 0.5f, 0.0f,  // top
+        // positions         // colors
+        0.5f, -0.5f, 0.5f,  1.0f, 0.0f, 0.0f,  // bottom right
+        -0.5f, -0.5f, 0.5f,  0.0f, 1.0f, 0.0f,  // bottom left
+        0.0f,  0.5f, 0.5f,  0.0f, 0.0f, 1.0f   // top
     };
     GLfloat secondTriangle[] = {
         0.0f, -0.5f, 0.0f,  // left
@@ -110,11 +111,10 @@ void TriangleWindow::initialize()
 
     QOpenGLFunctions *f = QOpenGLContext::currentContext()->functions();
     f->glEnableVertexAttribArray(0);
-    // f->glEnableVertexAttribArray(1);
-    f->glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat),
-                             nullptr);
-    // f->glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat),
-    //                          reinterpret_cast<void *>(3 * sizeof(GLfloat)));
+    f->glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+
+    f->glEnableVertexAttribArray(1);
+    f->glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
 
     // 解绑 VAO 和 VBO
     vaos[0].release();
@@ -138,28 +138,30 @@ void TriangleWindow::initialize()
     vbos[1].release();
 
     // 编译着色器
-    shaderProgram.addShaderFromSourceCode(QOpenGLShader::Vertex,
+    shaderProgram0.addShaderFromSourceCode(QOpenGLShader::Vertex,
                                           "#version 330 core\n"
                                           "layout (location = 0) in vec3 aPos;\n"
+                                         "layout (location = 1) in vec3 aColor;\n"
+                                           "out vec3 ourColor;\n"
                                           "void main()\n"
                                           "{\n"
                                           "   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+                                          "   ourColor = aColor;\n"
                                           "}\0");
-    shaderProgram.addShaderFromSourceCode(QOpenGLShader::Fragment,
+    shaderProgram0.addShaderFromSourceCode(QOpenGLShader::Fragment,
                                           "#version 330 core\n"
                                           "out vec4 FragColor;\n"
-                                          "uniform vec4 ourColor;\n"
+                                           "in vec3 ourColor;\n"
                                           "void main()\n"
                                           "{\n"
-                                          "   FragColor = ourColor;\n"
+                                          "   FragColor = vec4(ourColor, 1.0f);\n"
                                           "}\n\0");
-    shaderProgram.link();
-    shaderProgram.bind();
+    shaderProgram0.link();
+    shaderProgram0.bind();
 
-    colorLocation = shaderProgram.uniformLocation("ourColor");
-    Q_ASSERT(colorLocation != -1);
 
-    shaderProgram.release();
+
+    shaderProgram0.release();
 
 
     // 编译着色器
@@ -173,12 +175,15 @@ void TriangleWindow::initialize()
     shaderProgram1.addShaderFromSourceCode(QOpenGLShader::Fragment,
                                           "#version 330 core\n"
                                           "out vec4 FragColor;\n"
+                                          "uniform vec4 ourColor;\n"
                                           "void main()\n"
                                           "{\n"
-                                          "   FragColor = vec4(1.0f, 1.0f, 0.0f, 1.0f);\n"
+                                          "   FragColor = ourColor;\n"
                                           "}\n\0");
     shaderProgram1.link();
     shaderProgram1.bind();
+    colorLocation = shaderProgram1.uniformLocation("ourColor");
+    Q_ASSERT(colorLocation != -1);
     shaderProgram1.release();
 
 }
@@ -194,18 +199,18 @@ void TriangleWindow::render()
 
     float greenValue = static_cast<float>(sin(QDateTime::currentSecsSinceEpoch()) / 2.0 + 0.5);
 
-    shaderProgram.bind();
+    shaderProgram0.bind();
     vaos[0].bind();
-
-    shaderProgram.setUniformValue(colorLocation,QVector4D(0.0f, greenValue, 0.0f, 1.0f));
     glDrawArrays(GL_TRIANGLES, 0, 3);
     vaos[0].release();
 
     shaderProgram1.bind();
     vaos[1].bind();
+    shaderProgram0.setUniformValue(colorLocation,QVector4D(0.0f, greenValue, 0.0f, 1.0f));
     glDrawArrays(GL_TRIANGLES, 0, 3);
     vaos[1].release();
 
-    shaderProgram.release();
+    shaderProgram0.release();
+    shaderProgram1.release();
 }
 //! [5]
